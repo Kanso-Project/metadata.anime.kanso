@@ -9,7 +9,7 @@ def get_series_details_api(tvdb_id):
         
     return {
         'seriesName': f"Show {tvdb_id}",
-        'overview': "Anime metadata provided via Otaku mappings.",
+        'overview': "Anime metadata provided via Kanso mappings.",
         'poster': '',
         'fanart': '',
         'status': 'Continuing',

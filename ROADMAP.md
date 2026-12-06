@@ -4,7 +4,7 @@ Based on the files, the `anime_mappings.db` database, and the bug fixes we've pu
 
 ---
 
-# 🚀 Project Plan: Anime Metadata Indexer (Otaku Python)
+# 🚀 Project Plan: Anime Metadata Indexer (Kanso Python)
 
 **Repository:** `Kanso-Project/metadata.anime.kanso`  
 **Goal:** Create a robust, multi-API Kodi metadata scraper that accurately indexes anime by bridging Eastern trackers (AniList, MAL) with Western standard formats (TVDB, TMDB) using a local SQLite mapping database.

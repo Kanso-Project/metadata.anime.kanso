@@ -13,7 +13,7 @@ All notable changes to `metadata.anime.kanso` will be documented in this file.
 ## [1.2.1] - 2026-06-23
 
 ### Added
-- **Advanced Renamer Options**: Added comprehensive folder, season, and episode formatting options for the Otaku Renamer tool. You can now define whether to add years to base directories, toggle `Season 01` sub-folders, and strip titles down to minimal `S01E01` formats. Included specific `seasonYear` lookup for individual parts to accurately label separated sequels.
+- **Advanced Renamer Options**: Added comprehensive folder, season, and episode formatting options for the Kanso Renamer tool. You can now define whether to add years to base directories, toggle `Season 01` sub-folders, and strip titles down to minimal `S01E01` formats. Included specific `seasonYear` lookup for individual parts to accurately label separated sequels.
 
 ## [1.1.2] - 2026-06-23
 
@@ -31,7 +31,7 @@ All notable changes to `metadata.anime.kanso` will be documented in this file.
 - **Granular Multi-Source Ratings Engine (`actions.py`):** Added support for selecting primary rating sources (AniList, MyAnimeList, TMDb, Simkl) with a fallback lookup chain. Integrated multi-rating injection using Kodi 20's `VideoInfoTag.setRating()` interface.
 - **Enhanced Plot & Air Date Selection:** Toggles to configure preferred providers (`plot_source` and `release_date_source`) between AniList, TMDb, and TVDB.
 - **Extended Fan Art & Metadata Controls:** Added user toggles for posters, banners, fanart, trailers, and cast.
-- **Otaku Renamer Enhancements (`kanso_renamer.py`):** Added recursive subdirectory scanning, parent folder context resolution for nested season folders, absolute-to-season continuation mapping for split seasons, and prefix-collision stripping.
+- **Kanso Renamer Enhancements (`kanso_renamer.py`):** Added recursive subdirectory scanning, parent folder context resolution for nested season folders, absolute-to-season continuation mapping for split seasons, and prefix-collision stripping.
 
 ### Fixed
 - **English Title Default Fallback:** Fixed a bug where case-insensitive lookup check failed to match `"English"` (default addon setting) with `'english'` inside the code, causing Romaji titles to display by default.

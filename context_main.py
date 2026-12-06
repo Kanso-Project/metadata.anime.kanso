@@ -10,7 +10,7 @@ def main():
     target_path = xbmc.getInfoLabel('ListItem.FolderPath') or xbmc.getInfoLabel('ListItem.FileNameAndPath')
     
     if not target_path:
-        xbmcgui.Dialog().ok("Otaku Renamer", "No folder selected.")
+        xbmcgui.Dialog().ok("Kanso Renamer", "No folder selected.")
         return
         
     if target_path.startswith('file://'):
@@ -21,15 +21,15 @@ def main():
     
     path = Path(target_path)
     if not path.exists():
-        xbmcgui.Dialog().ok("Otaku Renamer", f"Path does not exist:\n{target_path}")
+        xbmcgui.Dialog().ok("Kanso Renamer", f"Path does not exist:\n{target_path}")
         return
 
     dialog = xbmcgui.Dialog()
     
     # Confirm execution
     confirm = dialog.yesno(
-        "Otaku Anime Renamer",
-        f"Are you sure you want to mass-rename the episodes in:\n[B]{target_path}[/B]\n\nThis will apply S01E01 formatting using the Otaku Database and CANNOT be undone."
+        "Kanso Anime Renamer",
+        f"Are you sure you want to mass-rename the episodes in:\n[B]{target_path}[/B]\n\nThis will apply S01E01 formatting using the Kanso Database and CANNOT be undone."
     )
     
     if not confirm:
@@ -37,7 +37,7 @@ def main():
         
     # Show progress dialog
     pDialog = xbmcgui.DialogProgress()
-    pDialog.create('Otaku Anime Renamer', 'Analyzing directories...')
+    pDialog.create('Kanso Anime Renamer', 'Analyzing directories...')
     pDialog.update(10)
     
     try:
@@ -55,7 +55,7 @@ def main():
             
             if total_dirs == 0:
                 pDialog.close()
-                dialog.ok("Otaku Renamer", "No directories or video files found to process.")
+                dialog.ok("Kanso Renamer", "No directories or video files found to process.")
                 return
                 
             for idx, subdir in enumerate(subdirs):
@@ -65,9 +65,9 @@ def main():
                 
         pDialog.update(100, 'Renaming complete!')
         xbmc.sleep(1000)
-        dialog.ok("Otaku Renamer", "Renaming complete!\n\nIf any files were skipped, check the Kodi Log for details. Please re-scan this folder to add it to your library.")
+        dialog.ok("Kanso Renamer", "Renaming complete!\n\nIf any files were skipped, check the Kodi Log for details. Please re-scan this folder to add it to your library.")
     except Exception as e:
-        dialog.ok("Otaku Renamer Error", f"An error occurred:\n{str(e)}")
+        dialog.ok("Kanso Renamer Error", f"An error occurred:\n{str(e)}")
     finally:
         pDialog.close()
 
