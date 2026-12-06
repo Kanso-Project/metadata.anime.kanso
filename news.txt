@@ -1,0 +1,7 @@
+========================
+[B]METADATA ANIME KANSO v1.0.0[/B]
+Initial Kanso Release
+========================
+
+v1.0.0 Highlights:
+  * Rebranded to metadata.anime.kanso and wired to database.anime.kanso
