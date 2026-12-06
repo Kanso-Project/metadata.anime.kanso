@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import sys
 import xbmc
+import xbmcaddon
 import xbmcplugin
 import xbmcgui
 import urllib.parse
