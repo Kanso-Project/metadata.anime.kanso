@@ -22,6 +22,7 @@
         <description lang="en_GB">High-performance Kodi library scraper mapping anime databases to native Kodi TV show and movie formats. Special thanks to Goldenfreddy0703 for foundational contributions.</description>
         <license>GPL-3.0-or-later</license>
         <platform>all</platform>
+        <website>https://kanso-project.github.io/</website>
         <source>https://github.com/Kanso-Project/metadata.anime.kanso</source>
         <assets>
             <icon>icon.png</icon>
