@@ -8,5 +8,6 @@ jobs:
     with:
       addon_id: metadata.anime.kanso
       display_name: Kanso Anime Scraper
+      channel: omega
     secrets:
       KANSO_REPO_TOKEN: ${{ secrets.KANSO_REPO_TOKEN }}
