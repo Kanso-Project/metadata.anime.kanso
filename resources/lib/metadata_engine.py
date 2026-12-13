@@ -2,6 +2,7 @@ import concurrent.futures
 import xbmcaddon
 from .providers import anizip, jikan, kitsu, simkl, tvdb, anime_filler
 from .database import get_cache, set_cache
+from .db_connector import get_filler_map
 from .utils import logger
 
 ADDON = xbmcaddon.Addon()
@@ -42,8 +43,12 @@ def fetch_all_metadata(mal_id, tvdb_id, title_eng=None):
         return ('simkl', [])
 
     def fetch_filler():
-        if is_enabled('enable_filler') and title_eng:
-            return ('filler', anime_filler.get_filler_data(title_eng))
+        if is_enabled('enable_filler'):
+            offline_filler = get_filler_map(mal_id)
+            if offline_filler:
+                return ('filler', offline_filler)
+            if title_eng:
+                return ('filler', anime_filler.get_filler_data(title_eng))
         return ('filler', [])
 
     logger(f"Fetching episode metadata from providers for MAL ID: {mal_id}", level="INFO")
@@ -102,8 +107,11 @@ def fetch_all_metadata(mal_id, tvdb_id, title_eng=None):
                 
             aired = jikan_ep.get('aired') if jikan_ep and jikan_ep.get('aired') else ep_data.get('airDate', '')
             
-            # Check filler
-            if filler_data and len(filler_data) >= episode:
+            # Check filler (offline dict {ep: type} or live AnimeFillerList 1-indexed list)
+            if isinstance(filler_data, dict):
+                if 'Filler' in str(filler_data.get(episode, '')):
+                    title = f"[Filler] {title}"
+            elif filler_data and len(filler_data) >= episode:
                 if 'Filler' in filler_data[episode - 1]:
                     title = f"[Filler] {title}"
             
