@@ -1,6 +1,6 @@
 # Kanso Anime Scraper (`metadata.anime.kanso`)
 
-Official Kodi metadata scraper for anime **TV Shows**, **Episodes**, and **Movies**, structured after Team Kodi's official TMDB Python scrapers and powered by Kanso's cross-provider anime ecosystem.
+Kodi metadata scraper for anime **TV Shows**, **Episodes**, and **Movies**, modeled after Team Kodi's TMDB Python scrapers and powered by Kanso's cross-provider anime ecosystem.
 
 ## Features
 
