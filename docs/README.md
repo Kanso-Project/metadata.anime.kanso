@@ -1,5 +1,5 @@
-# `metadata.anime.kanso` Documentation
+# metadata.anime.kanso Documentation
 
-- **Add-on ID:** `metadata.anime.kanso` (`v1.0.0`)
-- **Entrypoints:** `scraper.py` (TV shows/episodes), `scraper_movies.py` (movies), `context_main.py` (`kanso_renamer.py`)
-- **DB Sync:** `resources/lib/updater.py` -> `database.anime.kanso` GitHub Releases (`latest`)
+`metadata.anime.kanso` provides dual Kodi scrapers (`xbmc.metadata.scraper.tvshows` and `xbmc.metadata.scraper.movies`) via `python/scraper_tvshows.py` and `python/scraper_movies.py`, backed by `python/lib/kanso_scraper/`.
+
+See the root [README.md](../README.md) for architecture and provider details.

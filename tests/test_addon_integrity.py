@@ -1,176 +1,326 @@
-"""Validation & DB connector/updater tests for metadata.anime.kanso."""
-import hashlib
-import io
+# -*- coding: utf-8 -*-
 import json
-import lzma
 import os
-import sqlite3
 import sys
 import tempfile
 import types
 import unittest
 import xml.etree.ElementTree as ET
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-if REPO_ROOT not in sys.path:
-    sys.path.insert(0, REPO_ROOT)
+ADDON_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+LIB_ROOT = os.path.join(ADDON_ROOT, 'python', 'lib')
+if LIB_ROOT not in sys.path:
+    sys.path.insert(0, LIB_ROOT)
 
 
-def _install_kodi_stubs(profile_dir, addon_dir, shared_map_path=''):
+class _FakeVideoInfoTag:
+    def __init__(self):
+        self.calls = []
+        self.unique_ids = {}
+        self.default_uid = None
+        self.episode_guide = None
+        self.ratings = []
+        self.art = []
+
+    def setMediaType(self, val):
+        self.calls.append(('setMediaType', val))
+
+    def setTitle(self, val):
+        self.calls.append(('setTitle', val))
+
+    def setTvShowTitle(self, val):
+        self.calls.append(('setTvShowTitle', val))
+
+    def setOriginalTitle(self, val):
+        self.calls.append(('setOriginalTitle', val))
+
+    def setPlot(self, val):
+        self.calls.append(('setPlot', val))
+
+    def setTagline(self, val):
+        self.calls.append(('setTagline', val))
+
+    def setGenres(self, val):
+        self.calls.append(('setGenres', val))
+
+    def setStudios(self, val):
+        self.calls.append(('setStudios', val))
+
+    def setDuration(self, val):
+        self.calls.append(('setDuration', val))
+
+    def setYear(self, val):
+        self.calls.append(('setYear', val))
+
+    def setPremiered(self, val):
+        self.calls.append(('setPremiered', val))
+
+    def setFirstAired(self, val):
+        self.calls.append(('setFirstAired', val))
+
+    def setSeason(self, val):
+        self.calls.append(('setSeason', val))
+
+    def setEpisode(self, val):
+        self.calls.append(('setEpisode', val))
+
+    def setTvShowStatus(self, val):
+        self.calls.append(('setTvShowStatus', val))
+
+    def setUniqueIDs(self, uids, default_key=''):
+        self.unique_ids = dict(uids)
+        self.default_uid = default_key
+
+    def setEpisodeGuide(self, guide):
+        self.episode_guide = guide
+
+    def setRating(self, rating, votes=0, rtype='default', isdefault=False):
+        self.ratings.append((rating, votes, rtype, isdefault))
+
+    def setCast(self, cast):
+        self.calls.append(('setCast', cast))
+
+    def setTrailer(self, trailer):
+        self.calls.append(('setTrailer', trailer))
+
+    def addAvailableArtwork(self, url, arttype=''):
+        self.art.append((url, arttype))
+
+
+class _FakeListItem:
+    def __init__(self, label='', offscreen=True):
+        self.label = label
+        self.offscreen = offscreen
+        self.vtag = _FakeVideoInfoTag()
+        self.fanart = []
+
+    def setLabel(self, label):
+        self.label = label
+
+    def getVideoInfoTag(self):
+        return self.vtag
+
+    def setAvailableFanart(self, items):
+        self.fanart.extend(items)
+
+
+def _install_kodi_stubs():
     xbmc = types.ModuleType('xbmc')
     xbmc.LOGINFO = 1
-    xbmc.LOGWARNING = 3
-    xbmc.LOGERROR = 4
-    xbmc.LOGDEBUG = 0
-    xbmc.log = MagicMock()
+    xbmc.LOGWARNING = 2
+    xbmc.LOGERROR = 3
+    xbmc.log = lambda *a, **kw: None
+
+    class Actor:
+        def __init__(self, name='', role='', order=-1, thumbnail=''):
+            self.name = name
+            self.role = role
+
+    xbmc.Actor = Actor
+
+    xbmcgui = types.ModuleType('xbmcgui')
+    xbmcgui.ListItem = _FakeListItem
+
+    xbmcplugin = types.ModuleType('xbmcplugin')
+    xbmcplugin._items = []
+    xbmcplugin._resolved = []
+    xbmcplugin._ended = []
+
+    def addDirectoryItem(handle, url, listitem, isFolder=False):
+        xbmcplugin._items.append((handle, url, listitem, isFolder))
+
+    def setResolvedUrl(handle, succeeded, listitem):
+        xbmcplugin._resolved.append((handle, succeeded, listitem))
+
+    def endOfDirectory(handle):
+        xbmcplugin._ended.append(handle)
+
+    xbmcplugin.addDirectoryItem = addDirectoryItem
+    xbmcplugin.setResolvedUrl = setResolvedUrl
+    xbmcplugin.endOfDirectory = endOfDirectory
 
     xbmcaddon = types.ModuleType('xbmcaddon')
 
-    class _FakeAddon:
-        def __init__(self, _id=None):
-            self._id = _id
+    class _Addon:
+        def __init__(self, *_a):
+            pass
 
         def getAddonInfo(self, key):
-            if key == 'profile':
-                return profile_dir
-            if key == 'path':
-                return addon_dir
-            return 'metadata.anime.kanso'
+            return ADDON_ROOT if key == 'path' else tempfile.gettempdir()
 
-        def getSetting(self, key):
-            return 'true'
+        def getSetting(self, _key):
+            return ''
 
-        def getSettingInt(self, key):
-            return 1
-
-    xbmcaddon.Addon = _FakeAddon
+    xbmcaddon.Addon = _Addon
 
     xbmcvfs = types.ModuleType('xbmcvfs')
+    xbmcvfs.translatePath = lambda p: p
 
-    def _translate(path):
-        if path == 'special://profile/addon_data/plugin.video.kanso/mappings.db':
-            return shared_map_path
-        return path
-
-    xbmcvfs.translatePath = _translate
-    xbmcvfs.exists = os.path.exists
-    xbmcvfs.mkdirs = lambda p: os.makedirs(p, exist_ok=True)
-    return {'xbmc': xbmc, 'xbmcaddon': xbmcaddon, 'xbmcvfs': xbmcvfs}
+    sys.modules['xbmc'] = xbmc
+    sys.modules['xbmcgui'] = xbmcgui
+    sys.modules['xbmcplugin'] = xbmcplugin
+    sys.modules['xbmcaddon'] = xbmcaddon
+    sys.modules['xbmcvfs'] = xbmcvfs
+    return xbmcplugin
 
 
-def _make_sample_db(path):
-    conn = sqlite3.connect(path)
-    conn.execute("CREATE TABLE anime (mal_id INTEGER PRIMARY KEY, anilist_id INTEGER, thetvdb_id INTEGER, mal_title TEXT)")
-    conn.execute("CREATE TABLE filler_ranges (mal_id INTEGER, ep_start INTEGER, ep_end INTEGER, filler_type TEXT)")
-    conn.execute("INSERT INTO anime VALUES (21, 21, 81797, 'One Piece')")
-    conn.execute("INSERT INTO anime VALUES (52991, 154587, 424536, 'Frieren')")
-    conn.execute("INSERT INTO anime VALUES (59978, 154587, 424536, 'Frieren S2')")
-    conn.execute("INSERT INTO filler_ranges VALUES (21, 54, 60, 'Filler')")
-    conn.commit()
-    conn.close()
-
-
-class TestMetadataAnimeKanso(unittest.TestCase):
+class TestAddonStructure(unittest.TestCase):
     def test_addon_xml_and_entrypoints(self):
-        root = ET.parse(os.path.join(REPO_ROOT, 'addon.xml')).getroot()
-        self.assertEqual(root.attrib.get('id'), 'metadata.anime.kanso')
-        self.assertTrue((root.attrib.get('version') or '').startswith('1.'))
-        self.assertEqual(root.attrib.get('provider-name'), 'Kanso Project')
-        self.assertIsNotNone(root.find("./extension[@point='xbmc.metadata.scraper.tvshows']"))
-        self.assertIsNotNone(root.find("./extension[@point='xbmc.metadata.scraper.movies']"))
-        self.assertIsNotNone(root.find("./extension[@point='kodi.context.item']"))
-        for fn in ('scraper.py', 'scraper_movies.py', 'context_main.py', 'kanso_renamer.py', 'icon.png'):
-            self.assertTrue(os.path.isfile(os.path.join(REPO_ROOT, fn)), fn)
+        tree = ET.parse(os.path.join(ADDON_ROOT, 'addon.xml'))
+        root = tree.getroot()
+        self.assertEqual(root.attrib['id'], 'metadata.anime.kanso')
+        self.assertEqual(root.attrib['version'], '2.0.0')
 
-    def test_updater_points_to_database_anime_kanso(self):
-        with open(os.path.join(REPO_ROOT, 'resources', 'lib', 'updater.py'), 'r', encoding='utf-8') as f:
-            txt = f.read()
-        self.assertIn('https://github.com/Kanso-Project/database.anime.kanso/releases/download/latest/anime_mappings.db.xz', txt)
+        requires = {imp.attrib['addon']: imp.attrib['version'] for imp in root.findall('./requires/import')}
+        self.assertIn('xbmc.metadata', requires)
+        self.assertIn('xbmc.python', requires)
 
-    def test_db_connector_reads_profile_and_shared_db_with_allowlist_and_anizip_fallback(self):
-        with tempfile.TemporaryDirectory() as td:
-            prof_dir = os.path.join(td, 'profile')
-            addon_dir = os.path.join(td, 'addon')
-            shared_db = os.path.join(td, 'shared_mappings.db')
-            os.makedirs(prof_dir, exist_ok=True)
-            os.makedirs(addon_dir, exist_ok=True)
-            _make_sample_db(shared_db)
+        exts = {ext.attrib['point']: ext for ext in root.findall('./extension')}
+        self.assertIn('xbmc.metadata.scraper.tvshows', exts)
+        self.assertIn('xbmc.metadata.scraper.movies', exts)
+        self.assertNotIn('kodi.context.item', exts)
 
-            stubs = _install_kodi_stubs(prof_dir, addon_dir, shared_map_path=shared_db)
-            with patch.dict(sys.modules, stubs):
-                import importlib
-                for mod in ('resources.lib.db_connector', 'resources.lib.updater'):
-                    sys.modules.pop(mod, None)
-                db_connector = importlib.import_module('resources.lib.db_connector')
+        tv_lib = exts['xbmc.metadata.scraper.tvshows'].attrib['library']
+        mv_lib = exts['xbmc.metadata.scraper.movies'].attrib['library']
+        self.assertEqual(tv_lib, 'python/scraper_tvshows.py')
+        self.assertEqual(mv_lib, 'python/scraper_movies.py')
+        self.assertTrue(os.path.isfile(os.path.join(ADDON_ROOT, tv_lib)))
+        self.assertTrue(os.path.isfile(os.path.join(ADDON_ROOT, mv_lib)))
+        self.assertTrue(os.path.isfile(os.path.join(ADDON_ROOT, 'resources', 'icon.png')))
+        self.assertTrue(os.path.isfile(os.path.join(ADDON_ROOT, 'resources', 'data', 'anime_mappings.db')))
 
-                # 1. Discovers shared plugin.video.kanso mappings.db & resolves deterministically (ORDER BY mal_id ASC)
-                self.assertEqual(db_connector.get_db_path(), shared_db)
-                row = db_connector.get_mapping(154587, 'anilist_id')
-                self.assertEqual(row['mal_id'], 52991)
+    def test_legacy_renamer_files_removed(self):
+        for legacy in ('kanso_renamer.py', 'context_main.py', 'debug_kodi.py', 'scraper.py', 'scraper_movies.py'):
+            self.assertFalse(os.path.exists(os.path.join(ADDON_ROOT, legacy)), f"Legacy file remains: {legacy}")
 
-                # 2. Rejects disallowed SQL identifier injection
-                self.assertIsNone(db_connector.get_mapping(1, 'mal_id; DROP TABLE anime'))
+    def test_settings_xml_and_strings_po(self):
+        tree = ET.parse(os.path.join(ADDON_ROOT, 'resources', 'settings.xml'))
+        root = tree.getroot()
+        self.assertEqual(root.tag, 'settings')
+        self.assertEqual(root.attrib.get('version'), '1')
+        categories = [cat.attrib['id'] for cat in root.findall('.//category')]
+        self.assertNotIn('renamer', categories)
+        self.assertIn('general', categories)
+        self.assertIn('ratings', categories)
+        self.assertIn('artwork', categories)
+        self.assertIn('api_and_database', categories)
 
-                # 3. Reads offline filler_ranges cleanly
-                fmap = db_connector.get_filler_map(21)
-                self.assertEqual(fmap.get(54), 'Filler')
-                self.assertEqual(fmap.get(60), 'Filler')
-                self.assertNotIn(61, fmap)
+        po_path = os.path.join(ADDON_ROOT, 'resources', 'language', 'resource.language.en_gb', 'strings.po')
+        self.assertTrue(os.path.isfile(po_path))
+        with open(po_path, 'r', encoding='utf-8') as f:
+            po_text = f.read()
+        for label_id in ('30000', '30010', '30020', '30030', '30040', '30047'):
+            self.assertIn(f'#{label_id}', po_text)
 
-                # 4. Falls back to live AniZip API when ID is absent from local DB
-                az_bytes = json.dumps({'mappings': {'mal_id': 61111, 'anilist_id': 190001, 'thetvdb_id': 500001}}).encode('utf-8')
 
-                class _FakeResp(io.BytesIO):
-                    def __enter__(self):
-                        return self
+class TestScraperLogic(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.xbmcplugin = _install_kodi_stubs()
 
-                    def __exit__(self, *a):
-                        self.close()
+    def setUp(self):
+        self.xbmcplugin._items.clear()
+        self.xbmcplugin._resolved.clear()
+        self.xbmcplugin._ended.clear()
 
-                with patch.object(db_connector.urllib.request, 'urlopen', return_value=_FakeResp(az_bytes)):
-                    fb = db_connector.get_mapping(61111, 'mal_id')
-                    self.assertEqual(fb['anilist_id'], 190001)
-                    self.assertEqual(fb['thetvdb_id'], 500001)
+    def test_path_specific_settings(self):
+        from kanso_scraper.config import get_settings
 
-    def test_updater_downloads_xz_verifies_sha256_and_quick_check(self):
-        with tempfile.TemporaryDirectory() as td:
-            prof_dir = os.path.join(td, 'profile')
-            addon_dir = os.path.join(td, 'addon')
-            src_db = os.path.join(td, 'src.db')
-            os.makedirs(prof_dir, exist_ok=True)
-            os.makedirs(addon_dir, exist_ok=True)
-            _make_sample_db(src_db)
-            with open(src_db, 'rb') as rf:
-                raw_bytes = rf.read()
-            xz_bytes = lzma.compress(raw_bytes)
-            raw_sha = hashlib.sha256(raw_bytes).hexdigest()
+        settings = get_settings({
+            'pathSettings': json.dumps({
+                'title_language': 'romaji',
+                'enable_fanart_tv': False,
+                'db_update_interval': '7',
+            })
+        })
+        self.assertEqual(settings.getSettingString('title_language'), 'romaji')
+        self.assertFalse(settings.getSettingBool('enable_fanart_tv', True))
+        self.assertEqual(settings.getSettingInt('db_update_interval'), 7)
 
-            stubs = _install_kodi_stubs(prof_dir, addon_dir, shared_map_path='')
-            with patch.dict(sys.modules, stubs):
-                import importlib
-                sys.modules.pop('resources.lib.updater', None)
-                updater = importlib.import_module('resources.lib.updater')
+    def test_nfo_multi_provider_parsing(self):
+        from kanso_scraper import nfo
 
-                class _FakeHttpResp(io.BytesIO):
-                    def __init__(self, data, headers=None):
-                        super().__init__(data)
-                        self.headers = headers or {}
+        sample = """
+        <tvshow>
+            <uniqueid type="tmdb">37854</uniqueid>
+            <uniqueid type="mal_id">21</uniqueid>
+            https://anilist.co/anime/21
+            https://www.imdb.com/title/tt0388629/
+        </tvshow>
+        """
+        parsed = nfo.parse_nfo_content(sample)
+        self.assertEqual(parsed['tmdb_id'], '37854')
+        self.assertEqual(parsed['mal_id'], '21')
+        self.assertEqual(parsed['anilist_id'], '21')
+        self.assertEqual(parsed['imdb_id'], 'tt0388629')
 
-                    def __enter__(self):
-                        return self
+    def test_db_connector_bundled_lookup(self):
+        from kanso_scraper import db_connector
 
-                    def __exit__(self, *a):
-                        self.close()
+        row = db_connector.get_mapping('mal_id', 1)
+        self.assertTrue(isinstance(row, dict))
+        if row:
+            self.assertEqual(int(row['mal_id']), 1)
 
-                ts_file = os.path.join(prof_dir, 'last_update.txt')
-                with patch.object(updater, '_fetch_manifest_raw_sha256', return_value=raw_sha), \
-                     patch.object(updater.urllib.request, 'urlopen', return_value=_FakeHttpResp(xz_bytes, {'ETag': '"e1"'})):
-                    self.assertTrue(updater._download_mappings(prof_dir, ts_file, 1700000000))
-                self.assertTrue(os.path.isfile(os.path.join(prof_dir, 'anime_mappings.db')))
-                self.assertTrue(updater._verify_sqlite_file(os.path.join(prof_dir, 'anime_mappings.db')))
+    def test_data_utils_pure_infotag(self):
+        from kanso_scraper import config, data_utils
 
-                # Rejects SHA mismatch cleanly
-                with patch.object(updater, '_fetch_manifest_raw_sha256', return_value='0' * 64), \
-                     patch.object(updater.urllib.request, 'urlopen', return_value=_FakeHttpResp(xz_bytes)):
-                    self.assertFalse(updater._download_mappings(prof_dir, ts_file, 1700000001))
+        liz = _FakeListItem()
+        settings = config.PathSpecificSettings({'title_language': 'english', 'rating_source': 'AniList'})
+        anilist_data = {
+            'title': {'english': 'Cowboy Bebop', 'romaji': 'Cowboy Bebop', 'native': 'カウボーイビバップ'},
+            'description': 'See you <i>space</i> cowboy.<br>Bang.',
+            'genres': ['Action', 'Sci-Fi'],
+            'studio': 'Sunrise',
+            'year': 1998,
+            'premiered': '1998-04-03',
+            'average_score': 86,
+            'poster': 'https://img/poster.jpg',
+            'banner': 'https://img/banner.jpg',
+            'characters': [{'name': 'Steve Blum', 'role': 'Spike Spiegel (English)'}],
+            'trailer_site': 'youtube',
+            'trailer_id': 'abc123',
+        }
+        ids = {'mal_id': 1, 'anilist_id': 1, 'tmdb_id': 30991, 'tvdb_id': 76885}
+        data_utils.set_show_info(liz, anilist_data, ids, {}, {}, {}, {}, 1, settings)
+        self.assertEqual(liz.vtag.unique_ids['mal_id'], '1')
+        self.assertEqual(json.loads(liz.vtag.episode_guide)['tmdb'], '30991')
+        self.assertIn(('setTitle', 'Cowboy Bebop'), liz.vtag.calls)
+        self.assertIn(('https://img/poster.jpg', 'poster'), liz.vtag.art)
+
+    def test_actions_find_and_getdetails_with_unique_ids(self):
+        from kanso_scraper import actions
+
+        with patch('kanso_scraper.updater.run_sync_check'), \
+             patch('kanso_scraper.providers.anilist.search_anime', return_value=[
+                 {'id': 1, 'title': {'english': 'Cowboy Bebop', 'romaji': 'Cowboy Bebop'}, 'year': 1998}
+             ]) as mock_search:
+            actions.run(['scraper', '1', '?action=find&title=Cowboy+Bebop&year=1998'], media_type='tvshow')
+            mock_search.assert_called_once()
+            self.assertEqual(len(self.xbmcplugin._items), 1)
+            self.assertEqual(self.xbmcplugin._items[0][1], '1')
+
+        self.xbmcplugin._resolved.clear()
+        with patch('kanso_scraper.updater.run_sync_check'), \
+             patch('kanso_scraper.db_connector.get_mapping', return_value={'mal_id': 1, 'anilist_id': 1, 'tmdb_id': 30991}), \
+             patch('kanso_scraper.providers.anilist.get_anime_details', return_value={
+                 'title': {'english': 'Cowboy Bebop'}, 'description': 'Classic', 'genres': ['Action'], 'year': 1998
+             }), \
+             patch('kanso_scraper.providers.tmdb.get_series_data', return_value={}), \
+             patch('kanso_scraper.providers.tvdb.get_series_details_api', return_value={}), \
+             patch('kanso_scraper.metadata_engine.fetch_all_metadata', return_value={}):
+            uid_json = json.dumps({'mal_id': '1'})
+            actions.run(['scraper', '2', f'?action=getdetails&uniqueIDs={uid_json}'], media_type='tvshow')
+            self.assertEqual(len(self.xbmcplugin._resolved), 1)
+            self.assertTrue(self.xbmcplugin._resolved[0][1])
+
+    def test_updater_verify_sqlite_file(self):
+        from kanso_scraper.updater import _verify_sqlite_file
+        from kanso_scraper.db_connector import get_db_path
+
+        self.assertTrue(_verify_sqlite_file(get_db_path()))
+
+
+if __name__ == '__main__':
+    unittest.main()

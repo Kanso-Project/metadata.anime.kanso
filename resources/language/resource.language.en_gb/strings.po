@@ -1,0 +1,152 @@
+# Kodi Media Center language file
+# Addon Name: Kanso Anime Scraper
+# Addon id: metadata.anime.kanso
+# Addon Provider: Kanso Project
+msgid ""
+msgstr ""
+"Project-Id-Version: metadata.anime.kanso\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: en_GB\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgctxt "#30000"
+msgid "General"
+msgstr ""
+
+msgctxt "#30001"
+msgid "Metadata Preferences"
+msgstr ""
+
+msgctxt "#30010"
+msgid "Title Language"
+msgstr ""
+
+msgctxt "#30011"
+msgid "English"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Romaji"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Plot Source"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Release Date Source"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Fetch Voice Actor Cast"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Fetch YouTube Trailers"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Tag Filler & Recap Episodes"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Ratings"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Rating Sources"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Default Rating Source"
+msgstr ""
+
+msgctxt "#30023"
+msgid "Include AniList Rating"
+msgstr ""
+
+msgctxt "#30024"
+msgid "Include MyAnimeList Rating"
+msgstr ""
+
+msgctxt "#30025"
+msgid "Include TMDb Rating"
+msgstr ""
+
+msgctxt "#30026"
+msgid "Include Simkl Rating"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Artwork"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Standard Artwork"
+msgstr ""
+
+msgctxt "#30032"
+msgid "Enable Posters"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Enable Banners"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Enable Fanart"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Enable Episode Thumbnails"
+msgstr ""
+
+msgctxt "#30036"
+msgid "Fanart.tv"
+msgstr ""
+
+msgctxt "#30037"
+msgid "Enable Fanart.tv Artwork"
+msgstr ""
+
+msgctxt "#30038"
+msgid "Enable ClearLogos"
+msgstr ""
+
+msgctxt "#30039"
+msgid "Enable ClearArt"
+msgstr ""
+
+msgctxt "#30040"
+msgid "API & Database"
+msgstr ""
+
+msgctxt "#30041"
+msgid "Provider API Keys"
+msgstr ""
+
+msgctxt "#30042"
+msgid "Custom TMDb API Key (Optional)"
+msgstr ""
+
+msgctxt "#30043"
+msgid "Fanart.tv API Key (Optional)"
+msgstr ""
+
+msgctxt "#30044"
+msgid "Simkl Client ID (Optional)"
+msgstr ""
+
+msgctxt "#30045"
+msgid "Mapping Database Sync"
+msgstr ""
+
+msgctxt "#30046"
+msgid "Auto-Update Mapping Database"
+msgstr ""
+
+msgctxt "#30047"
+msgid "Database Sync Interval (Days)"
+msgstr ""

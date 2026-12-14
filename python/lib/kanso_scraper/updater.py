@@ -7,9 +7,14 @@ import sqlite3
 import time
 import urllib.error
 import urllib.request
-import xbmcaddon
-import xbmcvfs
-from .utils import logger
+
+from .config import AddonSettings
+from .utils import get_profile_path, logger
+
+try:
+    import xbmcvfs
+except ImportError:
+    xbmcvfs = None
 
 MAPPINGS_XZ_URL = "https://github.com/Kanso-Project/database.anime.kanso/releases/download/latest/anime_mappings.db.xz"
 MAPPINGS_MANIFEST_URL = "https://github.com/Kanso-Project/database.anime.kanso/releases/download/latest/manifest.json"
@@ -18,7 +23,7 @@ MAPPINGS_URL = "https://github.com/Kanso-Project/database.anime.kanso/releases/d
 
 def _fetch_manifest_raw_sha256():
     try:
-        req = urllib.request.Request(MAPPINGS_MANIFEST_URL, headers={'User-Agent': 'Kanso-Metadata/1.0'})
+        req = urllib.request.Request(MAPPINGS_MANIFEST_URL, headers={'User-Agent': 'Kanso-Metadata/2.0'})
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode('utf-8'))
         sha = ((data.get('files') or {}).get('raw') or {}).get('sha256')
@@ -52,26 +57,25 @@ def _verify_sqlite_file(path):
 
 def run_sync_check():
     """Trigger periodic ETag/SHA-256 verified anime_mappings.db.xz sync into addon profile."""
-    addon = xbmcaddon.Addon('metadata.anime.kanso')
-    if addon.getSetting('db_auto_update') != 'true':
+    settings = AddonSettings()
+    if not settings.getSettingBool('db_auto_update', True):
         return
 
     current_time = int(time.time())
-    interval_days = max(1, addon.getSettingInt('db_update_interval') or 1)
+    interval_days = max(1, settings.getSettingInt('db_update_interval', 1) or 1)
     interval_seconds = interval_days * 86400
 
-    # Reuse plugin.video.kanso's daily-synced mappings.db if already fresh on this Kodi profile
-    try:
-        shared_db = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.kanso/mappings.db')
-        if shared_db and os.path.isfile(shared_db) and (current_time - int(os.path.getmtime(shared_db))) < interval_seconds:
-            logger("Reusing fresh shared plugin.video.kanso mappings.db; skipping duplicate download.")
-            return
-    except Exception:
-        pass
+    if xbmcvfs is not None:
+        try:
+            shared_db = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.kanso/mappings.db')
+            if shared_db and os.path.isfile(shared_db) and (current_time - int(os.path.getmtime(shared_db))) < interval_seconds:
+                logger("Reusing fresh shared plugin.video.kanso mappings.db; skipping duplicate download.")
+                return
+        except Exception:
+            pass
 
-    profile_dir = xbmcvfs.translatePath(addon.getAddonInfo('profile'))
-    if not os.path.exists(profile_dir):
-        os.makedirs(profile_dir, exist_ok=True)
+    profile_dir = get_profile_path()
+    os.makedirs(profile_dir, exist_ok=True)
 
     timestamp_file = os.path.join(profile_dir, 'last_update.txt')
     should_update = False
@@ -99,7 +103,7 @@ def _download_mappings(target_dir, timestamp_file, current_time):
     etag_path = os.path.join(target_dir, 'anime_mappings.etag')
     expected_sha = _fetch_manifest_raw_sha256()
 
-    headers = {'User-Agent': 'Kanso-Metadata/1.0'}
+    headers = {'User-Agent': 'Kanso-Metadata/2.0'}
     if os.path.isfile(final_db_path) and os.path.isfile(etag_path):
         try:
             with open(etag_path, 'r', encoding='utf-8') as ef:
@@ -110,7 +114,7 @@ def _download_mappings(target_dir, timestamp_file, current_time):
             pass
 
     for idx, url in enumerate((MAPPINGS_XZ_URL, MAPPINGS_URL)):
-        req_headers = dict(headers) if idx == 0 else {'User-Agent': 'Kanso-Metadata/1.0'}
+        req_headers = dict(headers) if idx == 0 else {'User-Agent': 'Kanso-Metadata/2.0'}
         try:
             req = urllib.request.Request(url, headers=req_headers)
             with urllib.request.urlopen(req, timeout=30) as response:
@@ -152,8 +156,8 @@ def _download_mappings(target_dir, timestamp_file, current_time):
                 logger("Mapping database unchanged (HTTP 304 Not Modified).")
                 return True
             logger(f"Mapping sync HTTP error from {url}: {exc}", level="WARNING")
-        except Exception as e:
-            logger(f"Mapping sync error from {url}: {e}", level="WARNING")
+        except Exception as exc:
+            logger(f"Mapping sync error from {url}: {exc}", level="WARNING")
         finally:
             if os.path.exists(temp_db_path):
                 try:

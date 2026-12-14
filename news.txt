@@ -1,7 +1,10 @@
 ========================
-[B]METADATA ANIME KANSO v1.0.0[/B]
-Initial Kanso Release
+[B]METADATA ANIME KANSO v2.0.0[/B]
+Official Scraper Rewrite
 ========================
 
-v1.0.0 Highlights:
-  * Rebranded to metadata.anime.kanso and wired to database.anime.kanso
+v2.0.0 Highlights:
+  * Rewritten to match official Kodi TMDB scraper architecture (TV Shows & Movies)
+  * Pure InfoTagVideo, PathSpecificSettings, uniqueIDs library refresh, and year-aware search
+  * Modern Kodi settings.xml + strings.po and expanded multi-provider NFO support
+  * Removed legacy standalone Renamer and context menu

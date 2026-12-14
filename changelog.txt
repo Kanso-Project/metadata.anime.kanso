@@ -1,3 +1,10 @@
+Changelog v2.0.0 (2026-12-14):
+- Complete rewrite aligned with official Kodi TMDB Python scraper architecture
+- Pure Kodi 20+/21+ InfoTagVideo, PathSpecificSettings, uniqueIDs refresh, and year-aware search
+- Modern <settings version="1"> schema with localized strings.po
+- Multi-provider NFO resolution (MAL, AniList, TMDb, TVDB, IMDb, Simkl)
+- Removed legacy Renamer and context-menu integration
+
 Changelog v1.0.1 (2026-12-13):
 - Database Audit Fixes & UX Wins:
   - Fix FTS5 search, Music format browse, and MAL placeholder posters

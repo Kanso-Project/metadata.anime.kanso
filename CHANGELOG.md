@@ -2,6 +2,19 @@
 
 All notable changes to `metadata.anime.kanso` will be documented in this file.
 
+## [2.0.0] - 2026-12-14
+
+### Changed
+- **Official Kodi Scraper Architecture**: Rewrote `metadata.anime.kanso` to follow Team Kodi's official TMDB Python scraper structure (`python/scraper_tvshows.py`, `python/scraper_movies.py`, `python/lib/kanso_scraper/`), with `xbmc.metadata` v2.1.0, `cachepersistence="00:15"`, `reuselanguageinvoker`, and `resources/icon.png`.
+- **Modern Kodi 20+/21+ `InfoTagVideo` & `pathSettings`**: Replaced deprecated `ListItem.setInfo()` / `setUniqueIDs()` / `addAvailableArtwork()` calls with pure `VideoInfoTag` setters, JSON `episodeguide`, `uniqueIDs` library-refresh support, `year`-aware AniList search, and `PathSpecificSettings`.
+- **Modern `<settings version="1">` & `strings.po`**: Migrated settings schema to Kodi `<settings version="1">` with `resources/language/resource.language.en_gb/strings.po`.
+- **Multi-Provider NFO Parsing**: Expanded `nfo.py` to resolve `<uniqueid>` tags and URLs from MyAnimeList, AniList, TMDb, TVDB, IMDb, and Simkl.
+
+### Removed
+- Removed the standalone Renamer and context-menu item (`kanso_renamer.py`, `context_main.py`, `debug_kodi.py`, legacy `resources/lib/`).
+
+---
+
 ## [1.2.2] - 2026-06-23
 
 ### Changed
