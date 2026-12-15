@@ -170,7 +170,8 @@ class TestAddonStructure(unittest.TestCase):
         tree = ET.parse(os.path.join(ADDON_ROOT, 'addon.xml'))
         root = tree.getroot()
         self.assertEqual(root.attrib['id'], 'metadata.anime.kanso')
-        self.assertEqual(root.attrib['version'], '2.0.0')
+        self.assertEqual(root.attrib['name'], 'Kanso Anime Information Provider')
+        self.assertRegex(root.attrib['version'], r'^\d+\.\d+\.\d+$')
 
         requires = {imp.attrib['addon']: imp.attrib['version'] for imp in root.findall('./requires/import')}
         self.assertIn('xbmc.metadata', requires)

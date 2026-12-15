@@ -14,11 +14,11 @@ def main():
     status = updater.run_manual_sync()
     dialog = xbmcgui.Dialog()
     if status == 'updated':
-        dialog.notification('Kanso Anime Scraper', 'Mapping database synced successfully.', xbmcgui.NOTIFICATION_INFO, 3500)
+        dialog.notification('Kanso Anime Information Provider', 'Mapping database synced successfully.', xbmcgui.NOTIFICATION_INFO, 3500)
     elif status == 'unchanged':
-        dialog.notification('Kanso Anime Scraper', 'Mapping database is already up to date.', xbmcgui.NOTIFICATION_INFO, 3500)
+        dialog.notification('Kanso Anime Information Provider', 'Mapping database is already up to date.', xbmcgui.NOTIFICATION_INFO, 3500)
     else:
-        dialog.notification('Kanso Anime Scraper', 'Mapping database sync failed. Check Kodi log.', xbmcgui.NOTIFICATION_ERROR, 4000)
+        dialog.notification('Kanso Anime Information Provider', 'Mapping database sync failed. Check Kodi log.', xbmcgui.NOTIFICATION_ERROR, 4000)
     xbmc.executebuiltin(f'Addon.OpenSettings({ADDON_ID})')
 
 

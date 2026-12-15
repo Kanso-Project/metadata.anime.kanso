@@ -1,5 +1,5 @@
 # Kodi Media Center language file
-# Addon Name: Kanso Anime Scraper
+# Addon Name: Kanso Anime Information Provider
 # Addon id: metadata.anime.kanso
 # Addon Provider: Kanso Project
 msgid ""

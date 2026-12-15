@@ -1,2 +1,2 @@
 # -*- coding: utf-8 -*-
-"""Kanso Anime Scraper package."""
+"""Kanso Anime Information Provider package."""

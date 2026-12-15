@@ -10,7 +10,7 @@ jobs:
     uses: Kanso-Project/.github/.github/workflows/reusable-kodi-release.yml@main
     with:
       addon_id: metadata.anime.kanso
-      display_name: Kanso Anime Scraper
+      display_name: Kanso Anime Information Provider
       channel: omega
     secrets:
       KANSO_REPO_TOKEN: ${{ secrets.KANSO_REPO_TOKEN }}
