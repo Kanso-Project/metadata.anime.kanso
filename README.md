@@ -1,5 +1,7 @@
 # Kanso Anime Information Provider (`metadata.anime.kanso`)
 
+Addon still in Alpha Testing Phase, not recommended for normal use.
+
 Kodi metadata scraper for anime **TV Shows**, **Episodes**, and **Movies**, modeled after Team Kodi's TMDB Python scrapers and powered by Kanso's cross-provider anime ecosystem.
 
 ## Features
