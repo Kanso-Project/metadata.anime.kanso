@@ -15,5 +15,5 @@ def get_episodes(mal_id):
             res = json.loads(response.read().decode('utf-8'))
             return res.get('data', [])
     except Exception as exc:
-        logger(f"Jikan Error: {exc}", level="ERROR")
+        logger(f"Jikan Error: {exc}", level="WARNING")
     return []

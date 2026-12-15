@@ -16,6 +16,15 @@ def get_cached_episode(mal_id, season, episode, db_path=None):
         return dict(row) if row else None
 
 
+def get_cached_show_episodes(mal_id, db_path=None):
+    with SQL(db_path=db_path) as db:
+        rows = db.fetchall(
+            "SELECT * FROM episodes WHERE mal_id = ? ORDER BY season, episode",
+            (int(mal_id),),
+        )
+        return {(int(r['season']), int(r['episode'])): dict(r) for r in rows}
+
+
 def save_episodes_to_cache(mal_id, episodes_dict, db_path=None):
     with SQL(db_path=db_path) as db:
         for (season, ep_num), data in episodes_dict.items():
@@ -39,8 +48,13 @@ def save_episodes_to_cache(mal_id, episodes_dict, db_path=None):
             )
 
 
-def fetch_all_metadata(mal_id, settings=None, db_path=None):
+def fetch_all_metadata(mal_id, settings=None, db_path=None, force=False):
     """Concurrently fetch episode metadata from mapped providers, merge, and cache."""
+    if not force:
+        cached = get_cached_show_episodes(mal_id, db_path=db_path)
+        if cached:
+            return cached
+
     logger(f"Metadata Engine: Triggering sync for MAL ID {mal_id}")
     ids = db_connector.get_mapping('mal_id', mal_id)
     if not ids:
@@ -58,11 +72,15 @@ def fetch_all_metadata(mal_id, settings=None, db_path=None):
         futures = {
             executor.submit(anizip.get_mappings, mal_id): 'anizip',
             executor.submit(jikan.get_episodes, mal_id): 'jikan',
-            executor.submit(tvdb.get_series_episodes_api, tvdb_id): 'tvdb',
-            executor.submit(simkl.get_episodes, simkl_id, settings): 'simkl',
-            executor.submit(tmdb.get_all_episodes, tmdb_id, settings): 'tmdb',
-            executor.submit(anime_filler.get_filler_data, title_eng): 'filler',
         }
+        if tvdb_id:
+            futures[executor.submit(tvdb.get_series_episodes_api, tvdb_id)] = 'tvdb'
+        if simkl_id:
+            futures[executor.submit(simkl.get_episodes, simkl_id, settings)] = 'simkl'
+        if tmdb_id:
+            futures[executor.submit(tmdb.get_all_episodes, tmdb_id, settings)] = 'tmdb'
+        if title_eng and not filler_map:
+            futures[executor.submit(anime_filler.get_filler_data, title_eng)] = 'filler'
 
         results = {}
         for future in concurrent.futures.as_completed(futures):

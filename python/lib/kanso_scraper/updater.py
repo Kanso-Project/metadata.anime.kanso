@@ -81,7 +81,7 @@ def run_sync_check():
         try:
             shared_db = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.kanso/mappings.db')
             if shared_db and os.path.isfile(shared_db) and (current_time - int(os.path.getmtime(shared_db))) < interval_seconds:
-                logger("Reusing fresh shared plugin.video.kanso mappings.db; skipping duplicate download.")
+                logger("Reusing fresh shared plugin.video.kanso mappings.db; skipping duplicate download.", level="DEBUG")
                 _record_last_sync(int(os.path.getmtime(shared_db)), note='Shared Kanso DB')
                 return
         except Exception:

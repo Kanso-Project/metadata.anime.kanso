@@ -240,10 +240,11 @@ def run(argv, media_type='tvshow'):
     action = params.get('action', '')
 
     with debug_exception():
-        try:
-            updater.run_sync_check()
-        except Exception as exc:
-            logger(f"Background sync check skipped: {exc}", level="WARNING")
+        if action in ('find', 'getdetails'):
+            try:
+                updater.run_sync_check()
+            except Exception as exc:
+                logger(f"Background sync check skipped: {exc}", level="WARNING")
 
         if action == 'find':
             find_media(handle, params.get('title', ''), params.get('year'), media_type, settings)

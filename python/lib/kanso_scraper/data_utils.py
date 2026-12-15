@@ -105,7 +105,7 @@ def _apply_artwork(liz, vtag, poster, banner, fanart_data, settings):
         if enable_banners:
             vtag.addAvailableArtwork(banner, 'banner')
         if enable_fanart:
-            liz.setAvailableFanart([{'image': banner}])
+            vtag.setAvailableFanart([{'image': banner}])
 
     if enable_fanart_tv and fanart_data:
         if enable_clearlogos:
@@ -115,7 +115,7 @@ def _apply_artwork(liz, vtag, poster, banner, fanart_data, settings):
             for cart in fanart_data.get('clearart', []):
                 vtag.addAvailableArtwork(cart, 'clearart')
         if enable_fanart and fanart_data.get('fanart'):
-            liz.setAvailableFanart([{'image': img} for img in fanart_data['fanart']])
+            vtag.setAvailableFanart([{'image': img} for img in fanart_data['fanart']])
         if enable_posters:
             for thumb in fanart_data.get('thumb', []):
                 vtag.addAvailableArtwork(thumb, 'thumb')

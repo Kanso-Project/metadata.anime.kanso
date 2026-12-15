@@ -22,6 +22,10 @@ class _FakeVideoInfoTag:
         self.episode_guide = None
         self.ratings = []
         self.art = []
+        self.fanart = []
+
+    def setAvailableFanart(self, items):
+        self.fanart.extend(items)
 
     def setMediaType(self, val):
         self.calls.append(('setMediaType', val))
@@ -269,6 +273,7 @@ class TestScraperLogic(unittest.TestCase):
         self.assertTrue(isinstance(row, dict))
         if row:
             self.assertEqual(int(row['mal_id']), 1)
+        self.assertIsInstance(db_connector.get_filler_map(1), dict)
 
     def test_data_utils_pure_infotag(self):
         from kanso_scraper import config, data_utils

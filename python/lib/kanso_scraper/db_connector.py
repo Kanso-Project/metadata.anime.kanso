@@ -147,16 +147,25 @@ def get_filler_map(mal_id):
         try:
             conn = sqlite3.connect(db_path)
             conn.row_factory = sqlite3.Row
-            rows = conn.execute(
-                "SELECT start_ep, end_ep, filler_type FROM filler_episodes WHERE mal_id = ?",
-                (int(mal_id),),
-            ).fetchall()
-            for row in rows:
-                start_ep = row['start_ep']
-                end_ep = row['end_ep']
-                ftype = row['filler_type']
-                for ep_num in range(start_ep, end_ep + 1):
-                    filler_map[ep_num] = ftype
+            tables = {
+                r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+            }
+            if 'filler_ranges' in tables:
+                rows = conn.execute(
+                    "SELECT ep_start, ep_end, filler_type FROM filler_ranges WHERE mal_id = ?",
+                    (int(mal_id),),
+                ).fetchall()
+                for row in rows:
+                    for ep_num in range(int(row['ep_start']), int(row['ep_end']) + 1):
+                        filler_map[ep_num] = row['filler_type']
+            elif 'filler_episodes' in tables:
+                rows = conn.execute(
+                    "SELECT start_ep, end_ep, filler_type FROM filler_episodes WHERE mal_id = ?",
+                    (int(mal_id),),
+                ).fetchall()
+                for row in rows:
+                    for ep_num in range(int(row['start_ep']), int(row['end_ep']) + 1):
+                        filler_map[ep_num] = row['filler_type']
         except Exception as exc:
             logger(f"Filler DB Query Error: {exc}", level="ERROR")
         finally:
