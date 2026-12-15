@@ -110,6 +110,8 @@ class _FakeListItem:
 
 
 def _install_kodi_stubs():
+    if 'xbmcplugin' in sys.modules and hasattr(sys.modules['xbmcplugin'], '_items'):
+        return sys.modules['xbmcplugin']
     xbmc = types.ModuleType('xbmc')
     xbmc.LOGINFO = 1
     xbmc.LOGWARNING = 2

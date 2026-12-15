@@ -5,7 +5,7 @@ import urllib.parse
 import xbmcgui
 import xbmcplugin
 
-from . import data_utils, db_connector, metadata_engine, nfo, updater
+from . import data_utils, db_connector, metadata_engine, nfo, title_cleaner, updater
 from .config import get_settings
 from .debugger import debug_exception
 from .providers import anilist, fanart, simkl, tmdb, tvdb
@@ -68,12 +68,49 @@ def _resolve_ids_from_params(params):
 def find_media(handle, title, year, media_type, settings):
     title_language = settings.getSettingString('title_language', 'english')
     formats = MOVIE_FORMATS if media_type == 'movie' else TV_FORMATS
-    logger(f"Finding {media_type}: '{title}' (year={year})")
-    results = anilist.search_anime(title, year=year, formats=formats)
-    if not results and year:
-        results = anilist.search_anime(title, formats=formats)
+    hints = title_cleaner.detect_media_hints(title)
 
+    if hints['is_ignored']:
+        logger(f"Ignoring structural folder name in {media_type} find: '{title}'", level="DEBUG")
+        xbmcplugin.endOfDirectory(handle)
+        return
+    if media_type == 'movie' and hints['has_tv_markers']:
+        logger(f"Skipping TV-marked item in movie find: '{title}'", level="DEBUG")
+        xbmcplugin.endOfDirectory(handle)
+        return
+    if media_type == 'tvshow' and hints['has_movie_markers']:
+        logger(f"Skipping Movie-marked item in tvshow find: '{title}'", level="DEBUG")
+        xbmcplugin.endOfDirectory(handle)
+        return
+
+    cleaned_title, detected_year = title_cleaner.clean_search_title(title, year)
+    if not cleaned_title:
+        xbmcplugin.endOfDirectory(handle)
+        return
+
+    logger(f"Finding {media_type}: '{cleaned_title}' (raw='{title}', year={detected_year})")
+    results = anilist.search_anime(cleaned_title, year=detected_year, formats=formats)
+    if not results and detected_year:
+        results = anilist.search_anime(cleaned_title, formats=formats)
+    if not results:
+        results = db_connector.search_local_mappings(cleaned_title, year=detected_year, media_type=media_type)
+
+    scored = []
+    min_similarity = 0.75 if media_type == 'movie' else 0.0
     for res in results:
+        tdict = res.get('title') or {}
+        sim = title_cleaner.title_similarity(
+            cleaned_title,
+            [tdict.get('english'), tdict.get('romaji'), tdict.get('native')],
+        )
+        if sim < min_similarity:
+            continue
+        year_match = 1 if (detected_year and str(res.get('year') or '') == str(detected_year)) else 0
+        scored.append((sim, year_match, res))
+
+    scored.sort(key=lambda item: (item[0] >= 0.90, item[1], item[0]), reverse=True)
+
+    for _, _, res in scored:
         display_title = data_utils.select_title(res.get('title'), title_language)
         item_year = res.get('year')
         if item_year:

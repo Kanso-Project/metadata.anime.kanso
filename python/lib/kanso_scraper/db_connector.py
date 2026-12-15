@@ -95,6 +95,79 @@ def get_mapping(id_type, id_value):
             conn.close()
 
 
+def search_local_mappings(query, year=None, media_type=None, limit=10):
+    """Search local mappings.db anime table by title/English title as an offline fallback."""
+    if not query:
+        return []
+    db_path = get_db_path()
+    if not os.path.exists(db_path):
+        return []
+
+    conn = None
+    try:
+        conn = sqlite3.connect(db_path)
+        conn.row_factory = sqlite3.Row
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(anime)").fetchall()}
+        select_cols = ['anilist_id', 'mal_id']
+        for col in ('title', 'title_eng', 'title_jp', 'media_type', 'format', 'start_date', 'year'):
+            if col in cols:
+                select_cols.append(col)
+
+        like_pattern = f"%{query.strip()}%"
+        where_parts = []
+        params = []
+        for col in ('title_eng', 'title', 'title_jp'):
+            if col in cols:
+                where_parts.append(f"{col} LIKE ?")
+                params.append(like_pattern)
+        if not where_parts:
+            return []
+
+        sql = f"SELECT {', '.join(select_cols)} FROM anime WHERE ({' OR '.join(where_parts)})"
+        if 'anilist_id' in cols:
+            sql += " AND anilist_id IS NOT NULL"
+        if media_type == 'movie':
+            if 'format' in cols:
+                sql += " AND UPPER(COALESCE(format, '')) = 'MOVIE'"
+            elif 'media_type' in cols:
+                sql += " AND LOWER(COALESCE(media_type, '')) = 'movie'"
+        elif media_type == 'tvshow':
+            if 'format' in cols:
+                sql += " AND UPPER(COALESCE(format, '')) != 'MOVIE'"
+            elif 'media_type' in cols:
+                sql += " AND LOWER(COALESCE(media_type, '')) != 'movie'"
+        sql += " LIMIT ?"
+        params.append(int(limit))
+
+        results = []
+        for row in conn.execute(sql, params).fetchall():
+            d = dict(row)
+            aid = d.get('anilist_id')
+            if not aid:
+                continue
+            row_year = d.get('year')
+            if not row_year and d.get('start_date'):
+                sd = str(d['start_date'])[:4]
+                row_year = int(sd) if sd.isdigit() else None
+            results.append({
+                'id': int(aid),
+                'title': {
+                    'english': d.get('title_eng') or '',
+                    'romaji': d.get('title') or '',
+                    'native': d.get('title_jp') or '',
+                },
+                'format': d.get('format') or d.get('media_type') or '',
+                'year': row_year,
+            })
+        return results
+    except Exception as exc:
+        logger(f"Local mapping search error: {exc}", level="WARNING")
+        return []
+    finally:
+        if conn is not None:
+            conn.close()
+
+
 def get_anime_metadata_row(mal_id):
     """Fetch pre-merged rich metadata row from plugin.video.kanso's anime_metadata.db when available."""
     if not mal_id:
