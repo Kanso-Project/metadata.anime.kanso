@@ -9,7 +9,7 @@ import urllib.error
 import urllib.request
 
 from .config import AddonSettings
-from .utils import get_profile_path, logger
+from .utils import get_addon, get_profile_path, logger
 
 try:
     import xbmcvfs
@@ -55,6 +55,18 @@ def _verify_sqlite_file(path):
                 pass
 
 
+def _record_last_sync(timestamp, note=''):
+    formatted = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(int(timestamp)))
+    label = f"{formatted} ({note})" if note else formatted
+    addon = get_addon()
+    if addon is not None:
+        try:
+            addon.setSetting('db_last_sync', label)
+        except Exception:
+            pass
+    return label
+
+
 def run_sync_check():
     """Trigger periodic ETag/SHA-256 verified anime_mappings.db.xz sync into addon profile."""
     settings = AddonSettings()
@@ -70,6 +82,7 @@ def run_sync_check():
             shared_db = xbmcvfs.translatePath('special://profile/addon_data/plugin.video.kanso/mappings.db')
             if shared_db and os.path.isfile(shared_db) and (current_time - int(os.path.getmtime(shared_db))) < interval_seconds:
                 logger("Reusing fresh shared plugin.video.kanso mappings.db; skipping duplicate download.")
+                _record_last_sync(int(os.path.getmtime(shared_db)), note='Shared Kanso DB')
                 return
         except Exception:
             pass
@@ -97,7 +110,21 @@ def run_sync_check():
         _download_mappings(profile_dir, timestamp_file, current_time)
 
 
+def run_manual_sync():
+    """Force an immediate mapping database sync check and update db_last_sync."""
+    current_time = int(time.time())
+    profile_dir = get_profile_path()
+    os.makedirs(profile_dir, exist_ok=True)
+    timestamp_file = os.path.join(profile_dir, 'last_update.txt')
+    logger("Manual mapping database sync triggered.")
+    return _download_mappings_status(profile_dir, timestamp_file, current_time)
+
+
 def _download_mappings(target_dir, timestamp_file, current_time):
+    return _download_mappings_status(target_dir, timestamp_file, current_time) in ('updated', 'unchanged')
+
+
+def _download_mappings_status(target_dir, timestamp_file, current_time):
     temp_db_path = os.path.join(target_dir, 'anime_mappings.db.tmp')
     final_db_path = os.path.join(target_dir, 'anime_mappings.db')
     etag_path = os.path.join(target_dir, 'anime_mappings.etag')
@@ -147,14 +174,16 @@ def _download_mappings(target_dir, timestamp_file, current_time):
                         pass
                 with open(timestamp_file, 'w', encoding='utf-8') as f:
                     f.write(str(current_time))
+                _record_last_sync(current_time)
                 logger("Mapping database verified and swapped atomically into userdata profile.")
-                return True
+                return 'updated'
         except urllib.error.HTTPError as exc:
             if exc.code == 304:
                 with open(timestamp_file, 'w', encoding='utf-8') as f:
                     f.write(str(current_time))
+                _record_last_sync(current_time, note='Up to date')
                 logger("Mapping database unchanged (HTTP 304 Not Modified).")
-                return True
+                return 'unchanged'
             logger(f"Mapping sync HTTP error from {url}: {exc}", level="WARNING")
         except Exception as exc:
             logger(f"Mapping sync error from {url}: {exc}", level="WARNING")
@@ -164,4 +193,4 @@ def _download_mappings(target_dir, timestamp_file, current_time):
                     os.remove(temp_db_path)
                 except OSError:
                     pass
-    return False
+    return 'failed'

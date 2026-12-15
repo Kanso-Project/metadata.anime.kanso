@@ -150,3 +150,11 @@ msgstr ""
 msgctxt "#30047"
 msgid "Database Sync Interval (Days)"
 msgstr ""
+
+msgctxt "#30048"
+msgid "Last Database Sync"
+msgstr ""
+
+msgctxt "#30049"
+msgid "Sync Database Now"
+msgstr ""

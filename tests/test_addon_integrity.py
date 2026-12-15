@@ -210,8 +210,14 @@ class TestAddonStructure(unittest.TestCase):
         self.assertTrue(os.path.isfile(po_path))
         with open(po_path, 'r', encoding='utf-8') as f:
             po_text = f.read()
-        for label_id in ('30000', '30010', '30020', '30030', '30040', '30047'):
+        for label_id in ('30000', '30010', '30020', '30030', '30040', '30047', '30048', '30049'):
             self.assertIn(f'#{label_id}', po_text)
+
+        setting_ids = {s.attrib['id']: s for s in root.findall('.//setting')}
+        self.assertIn('db_last_sync', setting_ids)
+        self.assertIn('db_manual_sync', setting_ids)
+        self.assertEqual(setting_ids['db_manual_sync'].attrib.get('type'), 'action')
+        self.assertTrue(os.path.isfile(os.path.join(ADDON_ROOT, 'python', 'sync_db.py')))
 
 
 class TestScraperLogic(unittest.TestCase):
@@ -316,10 +322,15 @@ class TestScraperLogic(unittest.TestCase):
             self.assertTrue(self.xbmcplugin._resolved[0][1])
 
     def test_updater_verify_sqlite_file(self):
-        from kanso_scraper.updater import _verify_sqlite_file
+        from kanso_scraper.updater import _record_last_sync, _verify_sqlite_file, run_manual_sync
         from kanso_scraper.db_connector import get_db_path
 
         self.assertTrue(_verify_sqlite_file(get_db_path()))
+        recorded = _record_last_sync(1700000000, note='Up to date')
+        self.assertIn('Up to date', recorded)
+        with patch('kanso_scraper.updater._download_mappings_status', return_value='unchanged') as mock_dl:
+            self.assertEqual(run_manual_sync(), 'unchanged')
+            mock_dl.assert_called_once()
 
 
 if __name__ == '__main__':

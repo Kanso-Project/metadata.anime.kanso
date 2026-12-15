@@ -192,6 +192,24 @@
                         <popup>false</popup>
                     </control>
                 </setting>
+                <setting id="db_last_sync" type="string" label="30048" help="">
+                    <level>0</level>
+                    <default>Never</default>
+                    <enable>false</enable>
+                    <constraints>
+                        <allowempty>true</allowempty>
+                    </constraints>
+                    <control type="edit" format="string">
+                        <heading>30048</heading>
+                    </control>
+                </setting>
+                <setting id="db_manual_sync" type="action" label="30049" help="">
+                    <level>0</level>
+                    <data>RunScript(special://home/addons/metadata.anime.kanso/python/sync_db.py)</data>
+                    <control type="button" format="action">
+                        <close>true</close>
+                    </control>
+                </setting>
             </group>
         </category>
     </section>
