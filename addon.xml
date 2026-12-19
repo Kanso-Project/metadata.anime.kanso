@@ -16,6 +16,7 @@
         <summary lang="en_GB">Kanso Anime Information Provider for TV Shows and Movies</summary>
         <description lang="en_GB">Scrapes anime TV shows, episodes, and movies using Kanso cross-provider mappings (AniList, MyAnimeList, TMDb, TVDB, Simkl, AniZip, Jikan, Fanart.tv, and AnimeFillerList).</description>
         <source>https://github.com/Kanso-Project/metadata.anime.kanso</source>
+        <website>https://kanso-project.github.io/</website>
         <assets>
             <icon>resources/icon.png</icon>
         </assets>

@@ -2,6 +2,22 @@
 
 All notable changes to `metadata.anime.kanso` will be documented in this file.
 
+## [2.1.0] - 2026-12-16
+
+### Added
+- **Title Cleaner & Local `mappings.db` Search (`title_cleaner.py`, `db_connector.py`)**: Added scene-tag/release-group title normalization and local offline `mappings.db` search fallback ahead of remote provider queries.
+- **TV/Movie Find Gating**: Enforced strict TV vs. Movie format gating during `find` searches so series and feature-film queries do not cross-contaminate results.
+
+## [2.0.3] - 2026-12-15
+
+### Fixed
+- **Filler Queries, `InfoTagVideo` Fanart & Episode Cache**: Queried the `filler_ranges` table directly, switched fanart injection to `vtag.setAvailableFanart`, cached show episodes, and gated empty provider futures.
+
+## [2.0.2] - 2026-12-14
+
+### Changed
+- **Display Name**: Standardized add-on display name to **Kanso Anime Information Provider**.
+
 ## [2.0.0] - 2026-12-14
 
 ### Changed

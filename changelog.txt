@@ -1,3 +1,14 @@
+Changelog v2.1.0 (2026-12-16):
+- Add title cleaner (title_cleaner.py) for normalized anime title matching
+- Add strict TV vs. Movie find gating during library searches
+- Add local mappings.db search ahead of remote API queries
+
+Changelog v2.0.3 (2026-12-15):
+- Query filler_ranges table, use vtag.setAvailableFanart, cache show episodes, and gate empty provider futures
+
+Changelog v2.0.2 (2026-12-14):
+- Rename display name to Kanso Anime Information Provider
+
 Changelog v2.0.0 (2026-12-14):
 - Complete rewrite aligned with official Kodi TMDB Python scraper architecture
 - Pure Kodi 20+/21+ InfoTagVideo, PathSpecificSettings, uniqueIDs refresh, and year-aware search
