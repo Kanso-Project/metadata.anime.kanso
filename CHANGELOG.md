@@ -2,6 +2,11 @@
 
 All notable changes to `metadata.anime.kanso` will be documented in this file.
 
+## [2.1.1] - 2026-12-21
+
+### Changed
+- **Metadata & Website Parity**: Added `addon.xml` `<website>https://kanso-project.github.io/</website>` URL and synchronized changelog and documentation metadata.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added
